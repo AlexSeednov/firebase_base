@@ -64,7 +64,7 @@
     git:
       url: https://github.com/AlexSeednov/firebase_base
       tag_pattern: v{{version}}
-    version: 0.3.0
+    version: 0.3.1
 ```
 
 2. Подключите injectable-модуль пакета к своему сервис-локатору:
@@ -126,7 +126,7 @@ await FirebaseBase.prepare(
 
 ```yaml
   # https://pub.dev/packages/firebase_core
-  firebase_core: ^4.11.0
+  firebase_core: ^4.14.0
 ```
 
 ## Firebase Crashlytics
@@ -190,6 +190,17 @@ await FirebaseBase.prepare(
 [здесь](https://user-images.githubusercontent.com/40064496/197368144-7bfcee7e-644a-4bdc-80f1-b4d38c2eaaff.png).
 
 ### Токен и payload
+
+Для iOS-приложений с UIScene начиная с версии 0.3.1 нужен
+`firebase_messaging` 16.7.0 или более новая совместимая версия. Плагин
+регистрируется в APNs, даже если сцена уже подключилась. Перед обновлением
+уберите из приложения ограничения на прежние версии `firebase_messaging`.
+
+На iOS сервис запрашивает FCM-токен после получения токена APNs.
+Если к моменту повторной проверки регистрация ещё не завершилась, запуск
+приложения продолжается. Для позднего получения токена используйте
+`onTokenChanged`. При входе в аккаунт проверяйте `token`, чтобы учесть
+обновление, которое уже произошло.
 
 FCM-токен устройства даёт `FirebaseMessagingService.token`, на iOS рядом с
 ним `apnsToken`:

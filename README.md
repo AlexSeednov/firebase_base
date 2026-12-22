@@ -78,7 +78,7 @@ for all release notes.
     git:
       url: https://github.com/AlexSeednov/firebase_base
       tag_pattern: v{{version}}
-    version: 0.3.0
+    version: 0.3.1
 ```
 
 2. Wire the package's injectable module into your service locator:
@@ -138,7 +138,7 @@ package has to be in the application's `pubspec.yaml` as well:
 
 ```yaml
   # https://pub.dev/packages/firebase_core
-  firebase_core: ^4.11.0
+  firebase_core: ^4.14.0
 ```
 
 ## Firebase Crashlytics
@@ -201,6 +201,16 @@ a diagram with the overall picture
 [here](https://user-images.githubusercontent.com/40064496/197368144-7bfcee7e-644a-4bdc-80f1-b4d38c2eaaff.png).
 
 ### Token and payload
+
+For iOS apps using UIScene, version 0.3.1 requires `firebase_messaging`
+16.7.0 or a compatible newer version. This lets the plugin register for
+APNs even when the scene has already connected. Remove older messaging
+pins in the app before upgrading.
+
+On iOS the service waits for an APNs token before requesting an FCM token.
+If registration is still pending after the initial retry, the application
+can continue starting. Use `onTokenChanged` to handle a later token and
+read `token` when signing in to catch an earlier update.
 
 The FCM device token comes from `FirebaseMessagingService.token`, with
 `apnsToken` next to it on iOS:

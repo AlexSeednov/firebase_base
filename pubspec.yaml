@@ -1,7 +1,7 @@
 # Last full audit of the SDK and dependencies: 05.07.2026
 name: firebase_base
 description: "Unified base Firebase integration for Flutter applications"
-version: 0.3.0
+version: 0.3.1
 homepage: https://github.com/AlexSeednov/firebase_base
 # Not publishable: pub.dev rejects git dependencies, and application_base is
 # one.
@@ -37,13 +37,14 @@ dependencies:
   awesome_notifications_core: ^0.10.1
 
   # Not supported: Linux
-  firebase_core: ^4.11.0
+  firebase_core: ^4.14.0
 
   # Not supported: Linux | Web | Windows
   firebase_crashlytics: ^5.2.4
 
   # Not supported: Linux | Windows
-  firebase_messaging: ^16.4.1
+  # Registers for APNs when UIScene connects before plugin registration.
+  firebase_messaging: ^16.7.0
 
   # Base SDK
   flutter:

@@ -154,18 +154,7 @@ final class FirebaseMessagingService with LoggingMixin {
         _onForegroundListen,
       );
 
-      final bool result = await _getToken(lastTry: false);
-      if (!result) {
-        /// Right after start-up the token is often not ready yet — on iOS the
-        /// APNs token arrives later — so one more try after a second
-        logNamedInfo(info: 'Try to get tokens one more time');
-        await Future<void>.delayed(const Duration(seconds: 1));
-        await _getToken(lastTry: true);
-      }
-
-      _tokenRefreshSubscription = _requireMessaging.onTokenRefresh.listen(
-        _tokenChanged,
-      );
+      await prepareDeviceToken(_requireMessaging, requiresApns: isIOS);
 
       unawaited(_onInitializationHandle());
       _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
@@ -199,40 +188,48 @@ final class FirebaseMessagingService with LoggingMixin {
     _isPrepared = false;
   }
 
-  /// Returns whether the FCM token arrived. A failure is logged as an error
-  /// on the [lastTry] only, as an info before it.
-  Future<bool> _getToken({required bool lastTry}) async {
-    try {
-      if (isIOS) {
-        _apnsToken = await _requireMessaging.getAPNSToken();
-        if (_apnsToken == null) {
-          /// Not an error by itself: [FirebaseMessaging.getToken] then fails,
-          /// and that failure is logged below
-          logNamedInfo(info: 'apnsToken is null');
-        } else {
+  /// Subscribe before the initial read so a late APNs registration cannot
+  /// fall between the last read and the refresh listener.
+  @visibleForTesting
+  Future<void> prepareDeviceToken(
+    FirebaseMessaging messaging, {
+    required bool requiresApns,
+  }) async {
+    _tokenRefreshSubscription ??= messaging.onTokenRefresh.listen(
+      _tokenChanged,
+    );
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      if (_tokenRefreshSubscription == null) return;
+      try {
+        if (requiresApns) {
+          _apnsToken = await messaging.getAPNSToken();
+          if (_apnsToken == null || _apnsToken!.isEmpty) {
+            logNamedInfo(info: 'Waiting for APNs registration');
+            continue;
+          }
           logNamedInfo(info: 'apnsToken ready');
         }
-      }
-
-      _token = await _requireMessaging.getToken() ?? '';
-      if (_token.isEmpty) {
-        if (lastTry) {
-          logNamedError(error: 'FCM token is empty');
-        } else {
-          logNamedInfo(info: 'FCM token is empty');
+        if (_token.isNotEmpty || _tokenRefreshSubscription == null) return;
+        final initial = await messaging.getToken();
+        // A refresh during getToken is newer than its snapshot.
+        if (_token.isNotEmpty || _tokenRefreshSubscription == null) return;
+        if (initial != null && initial.isNotEmpty) {
+          _token = initial;
+          logNamedInfo(info: 'FCM token ready');
+          return;
         }
-      } else {
-        logNamedInfo(info: 'FCM token ready');
-        return true;
-      }
-    } catch (e) {
-      if (lastTry) {
-        logNamedError(error: 'token exception: $e');
-      } else {
-        logNamedInfo(info: 'token exception: $e');
+        if (attempt == 1) logNamedError(error: 'FCM token is empty');
+      } catch (e) {
+        if (attempt == 1) {
+          logNamedError(error: 'Token request failed: ${e.runtimeType}');
+        } else {
+          logNamedInfo(info: 'Will retry the initial token request');
+        }
       }
     }
-    return false;
   }
 
   /// Asks the user to allow notifications and returns the outcome.
@@ -392,7 +389,9 @@ final class FirebaseMessagingService with LoggingMixin {
 
   /// A method, not a setter: a setter cannot be torn off as a listener.
   void _tokenChanged(String newToken) {
+    if (newToken.isEmpty || newToken == _token) return;
     _token = newToken;
+    logNamedInfo(info: 'FCM token refreshed');
     onTokenChanged?.call(_token);
   }
 }

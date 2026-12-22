@@ -1,3 +1,13 @@
+## 0.3.1
+
+* Require `firebase_messaging` 16.7.0 and `firebase_core` 4.14.0 or
+  compatible newer versions. This restores APNs registration when an iOS
+  scene connects before Flutter registers the messaging plugin.
+
+* Listen for FCM token updates before the initial read. Wait for APNs
+  registration on iOS before calling `getToken()` and keep listening if
+  registration takes longer than startup.
+
 ## 0.3.0
 
 * **Pushes received in the foreground go out through
