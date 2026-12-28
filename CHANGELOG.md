@@ -1,3 +1,9 @@
+## 0.3.2
+
+* Allow apps to start without waiting for the first FCM token. In this mode
+  the initial token and subsequent updates use the same callback. Notification
+  listeners are ready before the token request starts.
+
 ## 0.3.1
 
 * Require `firebase_messaging` 16.7.0 and `firebase_core` 4.14.0 or

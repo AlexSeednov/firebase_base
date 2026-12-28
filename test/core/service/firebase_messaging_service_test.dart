@@ -19,6 +19,37 @@ void main() {
     await api.dispose();
   });
 
+  test('notifies once when the first token arrives after startup', () async {
+    final changes = <String>[];
+    service.onTokenChanged = changes.add;
+    api.pending = Completer<String?>();
+    final ready = service.prepareDeviceToken(
+      api,
+      requiresApns: false,
+      notifyInitial: true,
+    );
+    expect(service.token, isEmpty);
+    api.pending!.complete('initial');
+    await ready;
+    api.refresh
+      ..add('initial')
+      ..add('rotated');
+    expect(changes, ['initial', 'rotated']);
+  });
+
+  test('ignores a token received after disposal', () async {
+    api.pending = Completer<String?>();
+    final ready = service.prepareDeviceToken(
+      api,
+      requiresApns: false,
+      notifyInitial: true,
+    );
+    await service.dispose();
+    api.pending!.complete('late');
+    await ready;
+    expect(service.token, isEmpty);
+  });
+
   testWidgets('waits for APNs before requesting an FCM token', (tester) async {
     final ready = service.prepareDeviceToken(api, requiresApns: true);
     await tester.pump();

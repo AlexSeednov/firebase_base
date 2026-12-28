@@ -1,15 +1,3 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
-
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/guides/libraries/writing-package-pages).
-
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-library-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/developing-packages).
--->
 **English** | [Русский](README.ru.md)
 
 Unified base Firebase integration for Flutter applications based on the
@@ -78,7 +66,7 @@ for all release notes.
     git:
       url: https://github.com/AlexSeednov/firebase_base
       tag_pattern: v{{version}}
-    version: 0.3.1
+    version: 0.3.2
 ```
 
 2. Wire the package's injectable module into your service locator:
@@ -211,6 +199,11 @@ On iOS the service waits for an APNs token before requesting an FCM token.
 If registration is still pending after the initial retry, the application
 can continue starting. Use `onTokenChanged` to handle a later token and
 read `token` when signing in to catch an earlier update.
+
+With `FirebaseBase.prepare(waitForDeviceToken: false, ...)`, push listeners
+are ready while the initial token is still pending. Set `onTokenChanged`
+before startup or read `token` when attaching the listener. This mode reports
+the first token through the same callback as later rotations.
 
 The FCM device token comes from `FirebaseMessagingService.token`, with
 `apnsToken` next to it on iOS:

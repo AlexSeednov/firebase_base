@@ -64,7 +64,7 @@
     git:
       url: https://github.com/AlexSeednov/firebase_base
       tag_pattern: v{{version}}
-    version: 0.3.1
+    version: 0.3.2
 ```
 
 2. Подключите injectable-модуль пакета к своему сервис-локатору:
@@ -201,6 +201,11 @@ await FirebaseBase.prepare(
 приложения продолжается. Для позднего получения токена используйте
 `onTokenChanged`. При входе в аккаунт проверяйте `token`, чтобы учесть
 обновление, которое уже произошло.
+
+При `FirebaseBase.prepare(waitForDeviceToken: false, ...)` обработчики
+уведомлений готовы ещё до получения первого токена. Назначьте `onTokenChanged`
+до запуска или прочитайте `token` при подключении обработчика. В этом режиме
+первый токен и последующие обновления приходят через один обработчик.
 
 FCM-токен устройства даёт `FirebaseMessagingService.token`, на iOS рядом с
 ним `apnsToken`:

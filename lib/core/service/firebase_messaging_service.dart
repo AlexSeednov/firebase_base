@@ -100,8 +100,7 @@ final class FirebaseMessagingService with LoggingMixin {
   /// user opens one.
   final receivedPushSubject = PublishSubject<Map<String, dynamic>>();
 
-  /// Called with the new token when FCM refreshes it. The token [prepare]
-  /// gets is not announced: read it from [token].
+  /// Called on refresh and for the first token when startup does not wait.
   void Function(String)? onTokenChanged;
 
   /// Returns whether messaging is ready. Never throws; a repeated call is a
@@ -113,6 +112,7 @@ final class FirebaseMessagingService with LoggingMixin {
     required String name,
     String? channelKey,
     String? icon,
+    bool waitForDeviceToken = true,
   }) async {
     // Future(AlexSeednov): FCM on web needs a `firebase-messaging-sw.js`
     // service worker in the application and a VAPID key passed to `getToken`;
@@ -154,12 +154,26 @@ final class FirebaseMessagingService with LoggingMixin {
         _onForegroundListen,
       );
 
-      await prepareDeviceToken(_requireMessaging, requiresApns: isIOS);
-
-      unawaited(_onInitializationHandle());
       _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
         _onOpenedListen,
       );
+      unawaited(_onInitializationHandle());
+      final registration = prepareDeviceToken(
+        _requireMessaging,
+        requiresApns: isIOS,
+        notifyInitial: !waitForDeviceToken,
+      );
+      if (waitForDeviceToken) {
+        await registration;
+      } else {
+        unawaited(
+          registration.catchError((Object error) {
+            logNamedError(
+              error: 'FCM registration failed: ${error.runtimeType}',
+            );
+          }),
+        );
+      }
     } catch (e) {
       logNamedError(error: 'initialization exception: $e');
       return false;
@@ -174,11 +188,13 @@ final class FirebaseMessagingService with LoggingMixin {
   /// into the next container.
   @disposeMethod
   Future<void> dispose() async {
+    final cancellation = _tokenRefreshSubscription?.cancel();
+    _tokenRefreshSubscription = null;
+    onTokenChanged = null;
     await _foregroundSubscription?.cancel();
-    await _tokenRefreshSubscription?.cancel();
+    await cancellation;
     await _openedSubscription?.cancel();
     _foregroundSubscription = null;
-    _tokenRefreshSubscription = null;
     _openedSubscription = null;
 
     await pushSubject.close();
@@ -194,6 +210,7 @@ final class FirebaseMessagingService with LoggingMixin {
   Future<void> prepareDeviceToken(
     FirebaseMessaging messaging, {
     required bool requiresApns,
+    bool notifyInitial = false,
   }) async {
     _tokenRefreshSubscription ??= messaging.onTokenRefresh.listen(
       _tokenChanged,
@@ -217,7 +234,11 @@ final class FirebaseMessagingService with LoggingMixin {
         // A refresh during getToken is newer than its snapshot.
         if (_token.isNotEmpty || _tokenRefreshSubscription == null) return;
         if (initial != null && initial.isNotEmpty) {
-          _token = initial;
+          if (notifyInitial) {
+            _tokenChanged(initial);
+          } else {
+            _token = initial;
+          }
           logNamedInfo(info: 'FCM token ready');
           return;
         }

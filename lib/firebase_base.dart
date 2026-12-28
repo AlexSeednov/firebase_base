@@ -33,12 +33,16 @@ abstract final class FirebaseBase {
   /// Returns whether every part started. Nothing here throws: a broken
   /// Firebase setup degrades the application instead of blocking its launch,
   /// and the caller decides what that means for it.
+  ///
+  /// Set [waitForDeviceToken] to false to receive the initial token through
+  /// FirebaseMessagingService.onTokenChanged without delaying startup.
   static Future<bool> prepare({
     required String name,
     String? channelKey,
     String? icon,
     FirebaseOptions? options,
     bool isCrashlyticsEnabled = true,
+    bool waitForDeviceToken = true,
   }) async {
     final bool isCoreReady = await getIt<FirebaseService>().prepare(
       options: options,
@@ -52,6 +56,7 @@ abstract final class FirebaseBase {
       name: name,
       channelKey: channelKey,
       icon: icon,
+      waitForDeviceToken: waitForDeviceToken,
     );
   }
 }
